@@ -176,4 +176,95 @@ mod tests {
         let rendered3 = tera.render("booking/_result_card.html", &ctx3).unwrap();
         assert!(rendered3.contains("5 nuits · pour 1 voyageur (max : 4)"));
     }
+
+    fn load_base_tera() -> Result<Tera, tera::Error> {
+        let mut tera = Tera::new("../templates/**/*.html")?;
+        tera.add_raw_template("styles.css", include_str!("../../templates/styles.css"))?;
+        Ok(tera)
+    }
+
+    fn render_base_html(lang: &str, dir: &str) -> Result<String, tera::Error> {
+        let tera = load_base_tera()?;
+        let mut context = tera::Context::new();
+        context.insert("site_title", "Test Site");
+        context.insert("user", &false);
+        context.insert("can_edit", &false);
+        context.insert("booking_enabled", &false);
+        context.insert("lang", lang);
+        context.insert("dir", dir);
+        tera.render("base.html", &context)
+    }
+
+    #[test]
+    fn test_speculation_rules_excludes_all_dot_actions() -> Result<(), Box<dyn std::error::Error>> {
+        let html = render_base_html("en", "ltr")?;
+        let marker = r#"<script type="speculationrules">"#;
+        let start = html
+            .find(marker)
+            .ok_or("speculationrules script tag missing")?
+            + marker.len();
+        let rest = html.get(start..).ok_or("invalid speculationrules slice")?;
+        let end = rest.find("</script>").ok_or("closing script tag missing")?;
+        let raw_json = rest.get(..end).ok_or("invalid json slice")?.trim();
+
+        let parsed: serde_json::Value = serde_json::from_str(raw_json)?;
+        let clauses = parsed["prerender"][0]["where"]["and"]
+            .as_array()
+            .ok_or("missing where.and clauses")?;
+        assert!(clauses.contains(&serde_json::json!({ "href_matches": "/*" })));
+        assert!(clauses.contains(&serde_json::json!({
+            "not": { "href_matches": "/{*/}?.*" }
+        })));
+        assert!(!raw_json.contains("(login|logout|admin|edit|new|delete)"));
+        Ok(())
+    }
+
+    #[test]
+    fn test_base_template_renders_rtl_arabic_and_core_css() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let html = render_base_html("ar", "rtl")?;
+        assert!(html.contains(r#"<html lang="ar" dir="rtl">"#));
+        assert!(html.contains("pre, code, kbd, samp"));
+        assert!(html.contains("unicode-bidi: isolate;"));
+        assert!(html.contains(":is(:lang(ar), [dir=\"rtl\"])"));
+        assert!(html.contains("letter-spacing: 0;"));
+        assert!(html.contains("margin-inline: calc(-50vw + 50%);"));
+        assert!(!html.contains("margin-left: calc(-50vw + 50%);"));
+        assert!(html.contains("transform: scaleX(-1);"));
+        assert!(html.contains("var(--lang-menu-bg, #fff)"));
+        Ok(())
+    }
+
+    #[test]
+    fn test_text_components_and_mobile_drawer_use_logical_props(
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let mut tera = Tera::new("../templates/**/*.html")?;
+        tera.register_filter(
+            "markdown",
+            |val: &tera::Value, _: &std::collections::HashMap<String, tera::Value>| Ok(val.clone()),
+        );
+        let mut ctx = tera::Context::new();
+        ctx.insert(
+            "component",
+            &serde_json::json!({ "content": { "text": "مرحبا" } }),
+        );
+        let default_html = tera.render("components/text/default.html", &ctx)?;
+        assert!(default_html.contains("text-align-start"));
+        assert!(!default_html.contains("text-align-left"));
+
+        let fullwidth_html = tera.render("components/text/fullwidth.html", &ctx)?;
+        assert!(fullwidth_html.contains("text-align-center"));
+
+        let mut drawer_ctx = tera::Context::new();
+        drawer_ctx.insert(
+            "sidebar_items",
+            &serde_json::json!([
+                { "title": "الرئيسية", "url": "/", "level": 1, "current": false, "active_path": false }
+            ]),
+        );
+        let drawer_html = tera.render("mobile_nav_drawer.html", &drawer_ctx)?;
+        assert!(drawer_html.contains("padding-inline-start:"));
+        assert!(!drawer_html.contains("padding-left:"));
+        Ok(())
+    }
 }

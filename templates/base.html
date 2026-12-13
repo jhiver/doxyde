@@ -45,14 +45,14 @@
     <!-- Preload critical fonts -->
     <link rel="preload" href="/.static/fonts/inter-v20-latin-regular.woff2" as="font" type="font/woff2" crossorigin>
 
-    <!-- Speculation Rules for instant navigation -->
+    <!-- Speculation Rules for instant navigation (exclude all dot-action routes like /.ar, /page/.edit, /.login) -->
     <script type="speculationrules">
     {
       "prerender": [{
         "where": {
           "and": [
             { "href_matches": "/*" },
-            { "not": {"href_matches": "/\\.(login|logout|admin|edit|new|delete)"}}
+            { "not": { "href_matches": "/{*/}?.*" } }
           ]
         },
         "eagerness": "moderate"

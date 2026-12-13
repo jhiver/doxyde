@@ -145,4 +145,22 @@ mod tests {
         assert!(is_known("en"));
         assert!(!is_known("xx"));
     }
+
+    #[test]
+    fn arabic_catalog_entry_is_rtl() {
+        assert!(is_known("ar"));
+        assert_eq!(label_for("ar"), "العربية");
+        assert_eq!(get_direction("ar"), "rtl");
+        assert_eq!(get_direction("fa"), "rtl");
+        assert_eq!(get_direction("ur"), "rtl");
+        let entry = LANGUAGES.iter().find(|lang| lang.code == "ar");
+        assert!(matches!(
+            entry,
+            Some(LangInfo {
+                code: "ar",
+                label: "العربية",
+                dir: "rtl",
+            })
+        ));
+    }
 }

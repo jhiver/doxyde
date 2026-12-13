@@ -24,7 +24,7 @@ use crate::services::translation::translate_batch_sync_bounded;
 use crate::state::AppState;
 use crate::ui_catalog::UI_LABELS;
 
-const LABEL_CONTEXT: &str = "Short UI label for a travel/hospitality website";
+pub(crate) const LABEL_CONTEXT: &str = "Website UI label";
 
 /// Resolve every catalog label for `lang`. In the source language this is a pure
 /// passthrough (no DB, no service). `site_key` is a per-site discriminator for
@@ -84,4 +84,17 @@ pub async fn resolve_labels(
     }
 
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn label_context_is_domain_neutral() {
+        let lower = LABEL_CONTEXT.to_lowercase();
+        assert!(!LABEL_CONTEXT.trim().is_empty());
+        assert!(!lower.contains("travel"));
+        assert!(!lower.contains("hospitality"));
+    }
 }

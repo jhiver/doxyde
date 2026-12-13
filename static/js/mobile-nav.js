@@ -106,16 +106,18 @@
         });
         
         document.addEventListener('touchmove', (e) => {
-            if (!currentOpenMenu || !touchStartX || e.touches.length !== 1) return;
+            if (!currentOpenMenu || touchStartX === null || e.touches.length !== 1) return;
             
             const touchEndX = e.touches[0].clientX;
             const drawer = document.querySelector(`.mobile-${currentOpenMenu}-drawer`);
             
             if (!drawer) return;
             
-            // Swipe right to close (drawers open from right)
+            // Swipe toward the drawer's inline-end edge to close
+            // (right in LTR where drawers open from right; left in RTL where drawers open from left)
+            const isRtl = getComputedStyle(drawer).direction === 'rtl';
             const diff = touchEndX - touchStartX;
-            if (diff > 50) {
+            if ((!isRtl && diff > 50) || (isRtl && diff < -50)) {
                 closeMenu();
                 touchStartX = null;
             }

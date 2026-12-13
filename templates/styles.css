@@ -264,7 +264,7 @@ a:hover {
 .sidebar {
     width: 280px;
     background-color: var(--gray-50);
-    border-right: 1px solid var(--gray-200);
+    border-inline-end: 1px solid var(--gray-200);
     padding: var(--space-xl) var(--space-lg);
     overflow-y: auto;
     position: sticky;
@@ -561,7 +561,7 @@ textarea {
 /* Highlight Component */
 .highlight {
     background-color: #fffbeb;
-    border-left: 4px solid var(--warning-color);
+    border-inline-start: 4px solid var(--warning-color);
     padding: var(--space-lg);
     margin: var(--space-lg) 0;
     border-radius: var(--border-radius-sm);
@@ -573,8 +573,8 @@ textarea {
 
 /* Quote Component */
 .quote {
-    border-left: 4px solid var(--gray-300);
-    padding-left: var(--space-lg);
+    border-inline-start: 4px solid var(--gray-300);
+    padding-inline-start: var(--space-lg);
     margin: var(--space-lg) 0;
     font-style: italic;
     color: var(--gray-600);
@@ -586,6 +586,11 @@ textarea {
 }
 
 /* Code Component */
+pre, code, kbd, samp {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
 pre {
     background-color: var(--gray-900);
     color: var(--gray-100);
@@ -595,6 +600,7 @@ pre {
     font-family: var(--font-mono);
     font-size: 0.875rem;
     line-height: 1.5;
+    text-align: left;
 }
 
 code {
@@ -777,18 +783,18 @@ figure {
     display: inline-block;
     width: calc(50% - var(--image-grid-gap) / 2);
     vertical-align: top;
-    margin-right: var(--image-grid-gap);
+    margin-inline-end: var(--image-grid-gap);
 }
 
 .image-component + .image-component {
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 /* Reset for non-adjacent images after a pair */
 .image-component + .image-component + :not(.image-component) + .image-component {
     display: block;
     width: auto;
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 /* Responsive Image Sizing */
@@ -813,7 +819,7 @@ figure {
     .image-component + .image-component {
         width: 100%;
         display: block;
-        margin-right: 0;
+        margin-inline-end: 0;
         margin-bottom: var(--space-md);
     }
 }
@@ -834,7 +840,7 @@ table {
 
 th, td {
     padding: var(--space-sm) var(--space-md);
-    text-align: left;
+    text-align: start;
     border-bottom: 1px solid var(--gray-200);
 }
 
@@ -910,7 +916,7 @@ footer a:hover {
         width: 100%;
         height: auto;
         position: static;
-        border-right: none;
+        border-inline-end: none;
         border-bottom: 1px solid var(--gray-200);
         padding: var(--space-lg);
     }
@@ -1156,10 +1162,7 @@ footer a:hover {
 .component-full-width {
     width: 100vw;
     position: relative;
-    left: 50%;
-    right: 50%;
-    margin-left: -50vw;
-    margin-right: -50vw;
+    margin-inline: calc(-50vw + 50%);
 }
 
 /* Center aligned content */
@@ -1289,7 +1292,7 @@ footer a:hover {
 .sidebar-blog {
     width: 300px;
     background-color: var(--gray-50);
-    border-left: 1px solid var(--gray-200);
+    border-inline-start: 1px solid var(--gray-200);
     padding: var(--space-xl) var(--space-lg);
     overflow-y: auto;
     position: sticky;
@@ -1315,7 +1318,7 @@ footer a:hover {
         width: 100%;
         height: auto;
         position: static;
-        border-left: none;
+        border-inline-start: none;
         border-bottom: 1px solid var(--gray-200);
         padding: var(--space-lg);
     }
@@ -1407,63 +1410,63 @@ footer a:hover {
     background-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Navigation drawer (from right) */
+/* Navigation drawer (from inline-end: right in LTR, left in RTL) */
 .mobile-nav-drawer {
     position: fixed;
     top: 56px;
-    right: -300px;
+    inset-inline-end: -300px;
     width: 300px;
     height: calc(100vh - 56px);
     background: white;
     box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
-    transition: right 0.3s ease;
+    transition: inset-inline-end 0.3s ease;
     z-index: 999;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 }
 
 .mobile-nav-drawer.open {
-    right: 0;
+    inset-inline-end: 0;
 }
 
-/* Edit drawer (from right) */
+/* Edit drawer (from inline-end) */
 .mobile-edit-drawer {
     position: fixed;
     top: 56px;
-    right: -300px;
+    inset-inline-end: -300px;
     width: 300px;
     height: calc(100vh - 56px);
     background: #fffbdc;
-    border-left: 2px solid #e6d600;
+    border-inline-start: 2px solid #e6d600;
     box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
-    transition: right 0.3s ease;
+    transition: inset-inline-end 0.3s ease;
     z-index: 999;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 }
 
 .mobile-edit-drawer.open {
-    right: 0;
+    inset-inline-end: 0;
 }
 
-/* Controls drawer (from right) */
+/* Controls drawer (from inline-end) */
 .mobile-controls-drawer {
     position: fixed;
     top: 56px;
-    right: -300px;
+    inset-inline-end: -300px;
     width: 300px;
     height: calc(100vh - 56px);
     background: #fffbdc;
-    border-left: 2px solid #e6d600;
+    border-inline-start: 2px solid #e6d600;
     box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
-    transition: right 0.3s ease;
+    transition: inset-inline-end 0.3s ease;
     z-index: 999;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 }
 
 .mobile-controls-drawer.open {
-    right: 0;
+    inset-inline-end: 0;
 }
 
 /* Dark overlay */
@@ -1496,7 +1499,7 @@ body.mobile-menu-open {
 .mobile-drawer-close {
     position: absolute;
     top: 1rem;
-    right: 1rem;
+    inset-inline-end: 1rem;
     width: 40px;
     height: 40px;
     border: none;
@@ -1641,14 +1644,14 @@ body.mobile-menu-open {
 }
 
 .mobile-nav-child {
-    padding-left: 2.5rem !important;
+    padding-inline-start: 2.5rem !important;
     position: relative;
 }
 
 .mobile-nav-child::before {
     content: "└";
     position: absolute;
-    left: 1rem;
+    inset-inline-start: 1rem;
     color: var(--gray-400);
 }
 
@@ -2318,9 +2321,10 @@ h3 {
     color: var(--tropical-sunset);
 }
 
-/* Text alignment */
+/* Text alignment (logical start/end with backward-compatible left/right aliases) */
+.text-component.text-align-start,
 .text-component.text-align-left {
-    text-align: left;
+    text-align: start;
 }
 
 .text-component.text-align-center {
@@ -2329,12 +2333,12 @@ h3 {
 
 .text-component.text-align-center p {
     max-width: 800px;
-    margin-left: auto;
-    margin-right: auto;
+    margin-inline: auto;
 }
 
+.text-component.text-align-end,
 .text-component.text-align-right {
-    text-align: right;
+    text-align: end;
 }
 
 /* Padding options */
@@ -2516,9 +2520,9 @@ h3 {
 /* Sidebar with tropical colors - clean borderless design */
 .sidebar {
     background: linear-gradient(180deg, var(--tropical-sea) 0%, white 100%);
-    border-right: none;
-    padding-left: 0;
-    padding-right: var(--space-md);
+    border-inline-end: none;
+    padding-inline-start: 0;
+    padding-inline-end: var(--space-md);
 }
 
 /* Full-width layout - no side margins */
@@ -2690,7 +2694,7 @@ footer a:hover {
 
 /* Quote component */
 .quote {
-    border-left-color: var(--tropical-sunset);
+    border-inline-start-color: var(--tropical-sunset);
     background: linear-gradient(90deg, rgba(255,107,53,0.05) 0%, transparent 100%);
     padding: 1.5rem;
 }
@@ -2698,7 +2702,7 @@ footer a:hover {
 /* Highlight component */
 .highlight {
     background: linear-gradient(135deg, var(--tropical-sand) 0%, rgba(255,255,255,0.8) 100%);
-    border-left-color: var(--tropical-palm);
+    border-inline-start-color: var(--tropical-palm);
 }
 
 /* Mobile header with tropical gradient */
@@ -2887,7 +2891,7 @@ footer a:hover {
 .booking-field {
     display: flex;
     flex-direction: column;
-    text-align: left;
+    text-align: start;
     flex: 1;
     min-width: 150px;
 }
@@ -3257,7 +3261,7 @@ footer a:hover {
     padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; background: #fff;
 }
 .booking-quote-dates { font-size: 1rem; color: var(--gray-700,#374151); }
-.booking-quote-price { text-align: right; }
+.booking-quote-price { text-align: end; }
 .booking-quote-amount { display: block; font-size: 1.5rem; font-weight: 700; color: var(--gray-900,#111827); }
 .booking-quote-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gray-500,#6b7280); }
 
@@ -3282,7 +3286,7 @@ footer a:hover {
 .booking-config .booking-field { margin-bottom: 1rem; }
 .booking-config-hint { font-size: 0.85rem; color: var(--gray-600,#4b5563); margin: 0 0 1rem; }
 .booking-config-table { width: 100%; border-collapse: collapse; }
-.booking-config-table th, .booking-config-table td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--gray-200,#e5e7eb); font-size: 0.9rem; }
+.booking-config-table th, .booking-config-table td { text-align: start; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--gray-200,#e5e7eb); font-size: 0.9rem; }
 .booking-config-id { color: var(--gray-400,#9ca3af); font-size: 0.8rem; }
 
 @media (max-width: 640px) {
@@ -3355,7 +3359,7 @@ footer a:hover {
     box-shadow: none;
     max-width: none;
     width: 100vw;
-    margin-left: calc(-50vw + 50%);
+    margin-inline: calc(-50vw + 50%);
     padding: 4rem 2rem;
 }
 
@@ -3364,7 +3368,7 @@ footer a:hover {
     border-radius: 0;
     box-shadow: none;
     width: 100vw;
-    margin-left: calc(-50vw + 50%);
+    margin-inline: calc(-50vw + 50%);
 }
 
 /* Remove parent padding when section has fullwidth component */
@@ -3503,7 +3507,7 @@ footer a:hover {
 .gallery-show-all {
     position: absolute;
     bottom: 16px;
-    right: 16px;
+    inset-inline-end: 16px;
     background: white;
     border: 1px solid var(--gray-900);
     border-radius: var(--border-radius);
@@ -3530,8 +3534,8 @@ footer a:hover {
 }
 
 .apartment-main {
-    padding-right: var(--space-xl);
-    border-right: 1px solid var(--gray-200);
+    padding-inline-end: var(--space-xl);
+    border-inline-end: 1px solid var(--gray-200);
 }
 
 .apartment-main .text-component {
@@ -3623,7 +3627,7 @@ footer a:hover {
 }
 
 .booking-field-checkin {
-    border-right: 1px solid var(--gray-400);
+    border-inline-end: 1px solid var(--gray-400);
 }
 
 .booking-field-guests {
@@ -3659,8 +3663,8 @@ footer a:hover {
     }
 
     .apartment-main {
-        padding-right: 0;
-        border-right: none;
+        padding-inline-end: 0;
+        border-inline-end: none;
     }
 
     .apartment-sidebar {
@@ -3722,7 +3726,7 @@ footer a:hover {
     }
 
     .booking-field-checkin {
-        border-right: none;
+        border-inline-end: none;
         border-bottom: 1px solid var(--gray-400);
     }
 }
@@ -3762,7 +3766,7 @@ footer a:hover {
 .gallery-close {
     position: absolute;
     top: 1rem;
-    right: 1rem;
+    inset-inline-end: 1rem;
     background: transparent;
     border: none;
     color: white;
@@ -3849,7 +3853,7 @@ footer a:hover {
 .skip-link {
     position: absolute;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     width: 1px;
     height: 1px;
     overflow: hidden;
@@ -3861,7 +3865,8 @@ footer a:hover {
     z-index: 10000;
     font-weight: 600;
     text-decoration: none;
-    border-radius: 0 0 var(--border-radius) 0;
+    border-radius: 0;
+    border-end-end-radius: var(--border-radius);
 }
 
 .skip-link:focus {
@@ -3922,11 +3927,11 @@ footer a:hover {
     inset-inline-end: 0;
     top: calc(100% + 0.5rem);
     min-width: min(13rem, 90vw);
-    background: #fff;
-    color: var(--gray-800);
-    border: 1px solid var(--gray-200);
+    background: var(--lang-menu-bg, #fff);
+    color: var(--lang-menu-color, var(--gray-800));
+    border: 1px solid var(--lang-menu-border, var(--gray-200));
     border-radius: var(--border-radius);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--lang-menu-shadow, var(--shadow-lg));
     padding: 0.375rem;
     z-index: 200;
     max-height: 70vh;
@@ -3940,18 +3945,18 @@ footer a:hover {
     padding: 0.5rem 0.625rem;
     border-radius: var(--border-radius-sm);
     text-decoration: none;
-    color: var(--gray-700);
+    color: var(--lang-menu-item-color, var(--gray-700));
     font-size: 0.9375rem;
     line-height: 1.2;
 }
 .lang-switcher-item:hover {
-    background: var(--gray-100);
-    color: var(--gray-900);
+    background: var(--lang-menu-hover-bg, var(--gray-100));
+    color: var(--lang-menu-hover-color, var(--gray-900));
     text-decoration: none;
 }
 .lang-switcher-item.is-current {
-    background: var(--primary-color);
-    color: #fff;
+    background: var(--lang-menu-active-bg, var(--primary-color));
+    color: var(--lang-menu-active-color, #fff);
     font-weight: 600;
 }
 .lang-switcher-check { width: 1rem; flex: none; text-align: center; }
@@ -3976,20 +3981,98 @@ footer a:hover {
     align-items: center;
     gap: 0.375rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--gray-200);
+    border: 1px solid var(--lang-menu-border, var(--gray-200));
     border-radius: 999px;
-    background: #fff;
-    color: var(--gray-700);
+    background: var(--lang-menu-bg, #fff);
+    color: var(--lang-menu-item-color, var(--gray-700));
     font-size: 0.9375rem;
     text-decoration: none;
 }
-.mobile-nav-lang:active { background: var(--gray-100); }
+.mobile-nav-lang:active { background: var(--lang-menu-hover-bg, var(--gray-100)); }
 .mobile-nav-lang.is-current {
-    background: var(--primary-color);
-    border-color: var(--primary-color);
-    color: #fff;
+    background: var(--lang-menu-active-bg, var(--primary-color));
+    border-color: var(--lang-menu-active-bg, var(--primary-color));
+    color: var(--lang-menu-active-color, #fff);
     font-weight: 600;
 }
 .mobile-nav-lang-check { font-size: 0.85em; }
 .mobile-nav-lang-abbr { font-size: 0.75rem; opacity: 0.6; text-transform: uppercase; }
 .mobile-nav-lang.is-current .mobile-nav-lang-abbr { opacity: 0.85; }
+
+/* ============================================================
+   RTL & Arabic typography and directional adjustments.
+   Scoped strictly to :lang(ar) / [dir="rtl"] so LTR rendering
+   stays 100% identical.
+   ============================================================ */
+
+/* Non-zero letter-spacing breaks cursive joining in Arabic script */
+:is(:lang(ar), [dir="rtl"]) :is(
+    h1, h2, h3, h4, h5, h6,
+    .site-logo,
+    .top-nav .nav-item,
+    .nav-item,
+    .sidebar h3,
+    .sidebar-card-header h3,
+    .mobile-nav-section h3,
+    .mobile-edit-content h3,
+    .mobile-controls-section h3,
+    .hero-title,
+    .image-hero .hero-overlay .hero-title,
+    .image-hero .hero-title,
+    .hero-overlay .hero-title,
+    .hero-booking-title,
+    .btn,
+    .btn-primary,
+    .btn-cta,
+    .btn-book,
+    .booking-submit,
+    .booking-field label,
+    .booking-price-card-label,
+    .booking-card-estimate,
+    .booking-quote-label,
+    .badge,
+    .eyebrow
+) {
+    letter-spacing: 0;
+}
+
+/* Comfortable vertical metrics for Arabic ascenders, descenders, and diacritics */
+:is(:lang(ar), [dir="rtl"]) body,
+body:is(:lang(ar), [dir="rtl"]) {
+    line-height: 1.85;
+}
+
+:is(:lang(ar), [dir="rtl"]) :is(
+    h1, h2, h3, h4, h5, h6,
+    .hero-title,
+    .blog-title,
+    .booking-card .booking-card-name
+) {
+    line-height: 1.45;
+}
+
+.lang-switcher-item:is(:lang(ar), [dir="rtl"]) {
+    line-height: 1.45;
+}
+
+/* Mirror directional glyphs and hover nudges in RTL */
+[dir="rtl"] .breadcrumb-separator,
+[dir="rtl"] .mobile-breadcrumb-separator,
+[dir="rtl"] .mobile-nav-child::before {
+    display: inline-block;
+    transform: scaleX(-1);
+}
+
+[dir="rtl"] .sidebar-nav a:hover {
+    transform: translateX(-2px);
+}
+
+[dir="rtl"] .mobile-nav-drawer,
+[dir="rtl"] .mobile-edit-drawer,
+[dir="rtl"] .mobile-controls-drawer {
+    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+}
+
+[dir="rtl"] .quote {
+    background: linear-gradient(270deg, rgba(255,107,53,0.05) 0%, transparent 100%);
+}

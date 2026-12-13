@@ -1,6 +1,7 @@
 {% set bg_class = "" %}
 {% set bg_style = "" %}
 {% set text_align = component.content.text_align | default(value="center") %}
+{% if text_align == "" %}{% set text_align = "center" %}{% endif %}
 {% set text_padding = component.content.padding | default(value="large") %}
 {% set align_class = "text-align-" ~ text_align %}
 {% set padding_class = "text-padding-" ~ text_padding %}

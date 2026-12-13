@@ -22,8 +22,8 @@ use crate::services::deferred_translation::try_translate;
 use crate::services::translation::translate_batch_sync_bounded;
 use crate::state::AppState;
 
-const CONTENT_CONTEXT: &str = "Editorial content for a travel/hospitality website";
-const TITLE_CONTEXT: &str = "Short navigation/menu title for a travel/hospitality website";
+pub(crate) const CONTENT_CONTEXT: &str = "Website page content";
+pub(crate) const TITLE_CONTEXT: &str = "Website navigation or page title";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TranslationPolicy {
@@ -472,5 +472,15 @@ mod tests {
         let mut count = 0;
         push_blog_summary_slots(0, &comp, &mut |_, _| count += 1);
         assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn translation_contexts_are_domain_neutral() {
+        for ctx in [CONTENT_CONTEXT, TITLE_CONTEXT] {
+            let lower = ctx.to_lowercase();
+            assert!(!ctx.trim().is_empty());
+            assert!(!lower.contains("travel"));
+            assert!(!lower.contains("hospitality"));
+        }
     }
 }

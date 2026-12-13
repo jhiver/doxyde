@@ -14,15 +14,13 @@ use std::collections::HashSet;
 
 use sqlx::SqlitePool;
 
-use crate::content_translate::collect_warmable_sources;
+use crate::content_translate::{collect_warmable_sources, CONTENT_CONTEXT};
 use crate::locale_middleware::{load_site_i18n, I18nSiteConfig};
 use crate::services::deferred_translation::try_translate;
 use crate::state::AppState;
 use crate::ui_catalog::UI_LABELS;
+use crate::ui_labels::LABEL_CONTEXT;
 use doxyde_db::repositories::{ComponentRepository, PageRepository, PageVersionRepository};
-
-const CONTENT_CONTEXT: &str = "Editorial content for a travel/hospitality website";
-const LABEL_CONTEXT: &str = "Short UI label for a travel/hospitality website";
 
 /// Spawn the background pre-warm over every known site (no-op if disabled).
 /// `site_pools_snapshot` already contains every existing site after startup
@@ -130,4 +128,19 @@ async fn warm_one(
         Some(context),
     )
     .await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prewarm_contexts_are_domain_neutral() {
+        for ctx in [CONTENT_CONTEXT, LABEL_CONTEXT] {
+            let lower = ctx.to_lowercase();
+            assert!(!ctx.trim().is_empty());
+            assert!(!lower.contains("travel"));
+            assert!(!lower.contains("hospitality"));
+        }
+    }
 }

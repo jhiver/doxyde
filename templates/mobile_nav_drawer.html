@@ -52,12 +52,12 @@
       <div class="mobile-nav-list">
         {% for item in sidebar_items %}
           {% if item.current %}
-            <span class="mobile-nav-item mobile-nav-current" style="padding-left: {{ (item.level * 1.5) + 1.5 }}rem">
+            <span class="mobile-nav-item mobile-nav-current" style="padding-inline-start: {{ (item.level * 1.5) + 1.5 }}rem">
               {{ item.title }}
             </span>
           {% else %}
             <a href="{{ item.url }}" class="mobile-nav-item {% if item.active_path %}mobile-nav-active-path{% endif %}"
-               style="padding-left: {{ (item.level * 1.5) + 1.5 }}rem">
+               style="padding-inline-start: {{ (item.level * 1.5) + 1.5 }}rem">
               {{ item.title }}
             </a>
           {% endif %}

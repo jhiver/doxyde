@@ -296,4 +296,17 @@ mod tests {
         // AL miss -> default
         assert_eq!(resolve_lang(&c, None, Some("de, es")), "en");
     }
+
+    #[test]
+    fn arabic_locale_resolution_sets_rtl_direction() {
+        let c = cfg(&["en", "fr", "ar"], "en");
+        assert_eq!(
+            detect_accept_language("ar-SA, ar;q=0.9, en;q=0.8", &c),
+            Some("ar".to_string())
+        );
+        assert_eq!(resolve_lang(&c, Some("ar"), Some("en")), "ar");
+        let loc = RequestLocale::source_default("ar");
+        assert_eq!(loc.lang, "ar");
+        assert_eq!(loc.dir, "rtl");
+    }
 }
