@@ -233,7 +233,7 @@ function bkCard(e, url) {
         quotesStarted = true;
         loadQuotes();
     }
-    var fallbackTimer = setTimeout(startQuotesOnce, 2500);
+    var fallbackTimer = setTimeout(startQuotesOnce, 3500);
 
     window.__dxOnTurnstileReady = function() {
         if (!window.turnstile) { startQuotesOnce(); return; }
@@ -247,8 +247,17 @@ function bkCard(e, url) {
                         credentials: 'same-origin',
                         body: JSON.stringify({ token: token })
                     })
-                    .catch(function() {})
-                    .finally(function() {
+                    .then(function(r) { return r.json(); })
+                    .then(function(res) {
+                        clearTimeout(fallbackTimer);
+                        if (res && res.verified) {
+                            quotesStarted = true;
+                            loadQuotes();
+                        } else {
+                            startQuotesOnce();
+                        }
+                    })
+                    .catch(function() {
                         clearTimeout(fallbackTimer);
                         startQuotesOnce();
                     });
