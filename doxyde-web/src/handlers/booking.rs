@@ -29,7 +29,7 @@ use axum::{
 };
 use axum_extra::extract::{cookie::CookieJar, Host};
 use doxyde_core::models::site::Site;
-use doxyde_db::repositories::{BookingListing, BookingRepository};
+use doxyde_db::repositories::{BookingConfig, BookingListing, BookingRepository};
 use serde::{Deserialize, Serialize};
 use tera::Context;
 
@@ -39,6 +39,7 @@ use crate::{
     content_translate::TranslationPolicy,
     csrf::get_or_create_csrf_token,
     db_middleware::SiteDatabase,
+    direct_human::{is_verified_human, turnstile_site_key},
     locale_middleware::RequestLocale,
     services::sejours_client::{Contact, SejoursApiError, SejoursClient},
     site_config::get_site_config,
@@ -66,6 +67,40 @@ fn json_error(code: &str) -> Response {
         "code": code
     }))
     .into_response()
+}
+
+/// Compute the direct-booking discount percentage applicable to this request.
+/// Returns `0.0` for bots, crawlers, or visitors without a valid `_dx_direct`
+/// cookie, ensuring crawlers always receive the full price silently.
+fn effective_discount_pct(
+    config: &BookingConfig,
+    headers: &axum::http::HeaderMap,
+    jar: &CookieJar,
+    host: &str,
+) -> f64 {
+    let configured = config.effective_discount_pct();
+    if configured > 0 && is_verified_human(headers, jar, host) {
+        configured as f64
+    } else {
+        0.0
+    }
+}
+
+/// Insert Turnstile + direct-discount state into Tera context when enabled.
+fn insert_direct_human_context(
+    context: &mut Context,
+    config: &BookingConfig,
+    headers: &axum::http::HeaderMap,
+    jar: &CookieJar,
+    host: &str,
+) {
+    let pct = config.effective_discount_pct();
+    let site_key = if pct > 0 { turnstile_site_key() } else { None };
+    let verified = pct > 0 && is_verified_human(headers, jar, host);
+    context.insert("human_verified", &verified);
+    if let Some(key) = site_key {
+        context.insert("turnstile_site_key", &key);
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -382,6 +417,7 @@ pub async fn stay_handler(
     SiteDatabase(db): SiteDatabase,
     locale: RequestLocale,
     headers: axum::http::HeaderMap,
+    jar: CookieJar,
     Query(q): Query<StayQuery>,
 ) -> Result<Response, StatusCode> {
     let json = wants_json(&headers, q.format.as_deref());
@@ -434,6 +470,7 @@ pub async fn stay_handler(
         context.insert("not_configured", &true);
         return Ok(render(&state, "booking/stay.html", &context)?.into_response());
     }
+    insert_direct_human_context(&mut context, &config, &headers, &jar, &host);
 
     let has_dates = matches!(
         (q.from.as_deref(), q.to.as_deref()),
@@ -627,6 +664,8 @@ pub struct StayQuotesPayload {
 pub async fn stay_quotes_handler(
     Host(host): Host,
     SiteDatabase(db): SiteDatabase,
+    headers: axum::http::HeaderMap,
+    jar: CookieJar,
     axum::Json(payload): axum::Json<StayQuotesPayload>,
 ) -> Result<Response, StatusCode> {
     let repo = BookingRepository::new(db);
@@ -641,9 +680,10 @@ pub async fn stay_quotes_handler(
     let adults = payload.adults.unwrap_or(2).max(1);
     let children = payload.children.unwrap_or(0).max(0);
     let infants = payload.infants.unwrap_or(0).max(0);
+    let discount_pct = effective_discount_pct(&config, &headers, &jar, &host);
 
     match client
-        .batch_quotes(&payload.stays, adults, children, infants)
+        .batch_quotes(&payload.stays, adults, children, infants, discount_pct)
         .await
     {
         Ok(res) => Ok(axum::Json(serde_json::json!({
@@ -708,6 +748,7 @@ pub async fn book_quote_handler(
     SiteDatabase(db): SiteDatabase,
     locale: RequestLocale,
     headers: axum::http::HeaderMap,
+    jar: CookieJar,
     Query(q): Query<BookQuery>,
 ) -> Result<Response, StatusCode> {
     let json = wants_json(&headers, q.format.as_deref());
@@ -757,10 +798,20 @@ pub async fn book_quote_handler(
         }
         return Ok(redirect_home());
     }
+    insert_direct_human_context(&mut context, &config, &headers, &jar, &host);
+    let discount_pct = effective_discount_pct(&config, &headers, &jar, &host);
 
     let client = SejoursClient::new(&config.service_url, &config.service_secret);
     let quote = match client
-        .quote(q.listing, &q.from, &q.to, adults, children, infants)
+        .quote(
+            q.listing,
+            &q.from,
+            &q.to,
+            adults,
+            children,
+            infants,
+            discount_pct,
+        )
         .await
     {
         Ok(quote) => quote,
@@ -960,6 +1011,7 @@ pub async fn book_create_handler(
         phone,
     };
 
+    let discount_pct = effective_discount_pct(&config, &headers, &jar, &host);
     let client = SejoursClient::new(&config.service_url, &config.service_secret);
     let quote = match client
         .quote(
@@ -969,6 +1021,7 @@ pub async fn book_create_handler(
             adults,
             children,
             infants,
+            discount_pct,
         )
         .await
     {
@@ -1003,6 +1056,7 @@ pub async fn book_create_handler(
             &contact,
             note.as_deref(),
             attribution_json.as_ref(),
+            discount_pct,
         )
         .await
     {
@@ -1069,6 +1123,7 @@ pub async fn booking_config_get(
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     context.insert("service_url", &config.service_url);
     context.insert("service_secret", &config.service_secret);
+    context.insert("direct_discount_pct", &config.effective_discount_pct());
 
     // Map current selection: listing_id -> (role, page_path).
     let selection: HashMap<i64, (String, Option<String>)> = repo
@@ -1137,12 +1192,20 @@ pub async fn booking_config_post(
 
     let service_url = form.get("service_url").cloned().unwrap_or_default();
     let service_secret = form.get("service_secret").cloned().unwrap_or_default();
+    let direct_discount_pct = form
+        .get("direct_discount_pct")
+        .and_then(|s| s.trim().parse::<i64>().ok())
+        .unwrap_or(0)
+        .clamp(0, doxyde_db::repositories::MAX_DIRECT_DISCOUNT_PCT);
 
     let repo = BookingRepository::new(db.clone());
-    repo.set_config(service_url.trim(), service_secret.trim())
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-
+    repo.set_config(
+        service_url.trim(),
+        service_secret.trim(),
+        direct_discount_pct,
+    )
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     // Listing roles arrive as role_<listing_id> = primary|secondary|none.
     let mut primary_pos = 0i64;
     let mut secondary_pos = 0i64;

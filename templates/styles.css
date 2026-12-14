@@ -3043,6 +3043,8 @@ footer a:hover {
     padding: 1.5rem; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,0.06);
 }
 .booking-price-card-amount { font-size: 1.6rem; font-weight: 700; color: var(--gray-900,#111827); }
+.booking-price-card-orig-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.2rem; }
+.booking-price-card-orig { font-size: 1.05rem; color: var(--gray-400,#9ca3af); text-decoration: line-through; }
 .booking-price-card-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gray-500,#6b7280); margin-bottom: 1rem; }
 .booking-price-card-row { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; color: var(--gray-700,#374151); padding-top: 1rem; border-top: 1px solid var(--gray-200,#e5e7eb); }
 
@@ -3172,8 +3174,15 @@ footer a:hover {
 .booking-card-name a { color: var(--gray-900, #111827); text-decoration: none; }
 .booking-card-name a:hover { color: var(--primary-color); text-decoration: underline; }
 .booking-card-meta { font-size: 0.9rem; color: var(--gray-600, #4b5563); }
-.booking-card-price { display: flex; align-items: baseline; gap: 0.5rem; }
+.booking-card-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; }
+.booking-card-amount-orig { font-size: 0.95rem; color: var(--gray-400, #9ca3af); text-decoration: line-through; }
 .booking-card-amount { font-size: 1.25rem; font-weight: 700; color: var(--gray-900, #111827); }
+.booking-discount-badge {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+    color: #065f46; background: #d1fae5;
+    padding: 0.15rem 0.5rem; border-radius: 999px;
+    white-space: nowrap;
+}
 .booking-card-estimate {
     font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;
     color: var(--gray-500, #6b7280); background: var(--gray-100, #f3f4f6);

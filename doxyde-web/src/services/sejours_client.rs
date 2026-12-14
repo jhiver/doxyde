@@ -178,6 +178,10 @@ pub struct StayQuoteResult {
     #[serde(default)]
     pub total_price: Option<f64>,
     #[serde(default)]
+    pub original_price: Option<f64>,
+    #[serde(default)]
+    pub discount_pct: Option<f64>,
+    #[serde(default)]
     pub currency_code: Option<String>,
     #[serde(default)]
     pub available: bool,
@@ -224,6 +228,10 @@ pub struct QuoteResponse {
     #[serde(default)]
     pub total_price: Option<f64>,
     #[serde(default)]
+    pub original_price: Option<f64>,
+    #[serde(default)]
+    pub discount_pct: Option<f64>,
+    #[serde(default)]
     pub components: Option<serde_json::Value>,
 }
 
@@ -239,6 +247,10 @@ pub struct ReservationResponse {
     pub nights: i64,
     #[serde(default)]
     pub total_price: Option<f64>,
+    #[serde(default)]
+    pub original_price: Option<f64>,
+    #[serde(default)]
+    pub discount_pct: Option<f64>,
     #[serde(default)]
     pub currency_code: Option<String>,
     #[serde(default)]
@@ -393,6 +405,7 @@ impl SejoursClient {
         Self::json(resp).await
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub async fn quote(
         &self,
         listing_id: i64,
@@ -401,8 +414,9 @@ impl SejoursClient {
         adults: i64,
         children: i64,
         infants: i64,
+        direct_discount_pct: f64,
     ) -> Result<QuoteResponse> {
-        let body = serde_json::json!({
+        let mut body = serde_json::json!({
             "listing_id": listing_id,
             "from": check_in,
             "to": check_out,
@@ -410,6 +424,14 @@ impl SejoursClient {
             "children": children,
             "infants": infants,
         });
+        if direct_discount_pct > 0.0 {
+            if let Some(map) = body.as_object_mut() {
+                map.insert(
+                    "direct_discount_pct".to_string(),
+                    serde_json::json!(direct_discount_pct),
+                );
+            }
+        }
         let resp = self
             .client
             .post(self.url("/v1/quote"))
@@ -427,13 +449,22 @@ impl SejoursClient {
         adults: i64,
         children: i64,
         infants: i64,
+        direct_discount_pct: f64,
     ) -> Result<BatchQuotesResponse> {
-        let body = serde_json::json!({
+        let mut body = serde_json::json!({
             "adults": adults,
             "children": children,
             "infants": infants,
             "stays": stays,
         });
+        if direct_discount_pct > 0.0 {
+            if let Some(map) = body.as_object_mut() {
+                map.insert(
+                    "direct_discount_pct".to_string(),
+                    serde_json::json!(direct_discount_pct),
+                );
+            }
+        }
         let resp = self
             .client
             .post(self.url("/v1/quotes"))
@@ -460,6 +491,7 @@ impl SejoursClient {
         contact: &Contact,
         note: Option<&str>,
         attribution: Option<&serde_json::Value>,
+        direct_discount_pct: f64,
     ) -> Result<ReservationResponse> {
         let mut body = serde_json::json!({
             "listing_id": listing_id,
@@ -471,8 +503,16 @@ impl SejoursClient {
             "contact": contact,
             "note": note,
         });
-        if let (Some(map), Some(attr)) = (body.as_object_mut(), attribution) {
-            map.insert("attribution".to_string(), attr.clone());
+        if let Some(map) = body.as_object_mut() {
+            if let Some(attr) = attribution {
+                map.insert("attribution".to_string(), attr.clone());
+            }
+            if direct_discount_pct > 0.0 {
+                map.insert(
+                    "direct_discount_pct".to_string(),
+                    serde_json::json!(direct_discount_pct),
+                );
+            }
         }
         let resp = self
             .client

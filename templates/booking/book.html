@@ -105,7 +105,15 @@
                 {% if quote %}
                 <div class="booking-price-card">
                     {% if quote and quote.total_price %}
-                    <div class="booking-price-card-amount">{{ quote.total_price }} {{ quote.currency_code | default(value='') }}</div>
+                    <div class="booking-price-card-prices" id="bk-price-display">
+                        {% if quote.original_price and quote.discount_pct %}
+                        <div class="booking-price-card-orig-row">
+                            <span class="booking-price-card-orig">{{ quote.original_price }} {{ quote.currency_code | default(value='') }}</span>
+                            <span class="booking-discount-badge">-{{ quote.discount_pct }}% {{ labels["booking.direct_discount"] | default(value="Direct") }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="booking-price-card-amount">{{ quote.total_price }} {{ quote.currency_code | default(value='') }}</div>
+                    </div>
                     <div class="booking-price-card-label">{{ labels["booking.total_price"] | default(value="Total price") }}{% if quote.nights %} · {{ quote.nights }} {{ labels["booking.nights"] | default(value="nights") }}{% endif %}</div>
                     {% endif %}
                     <p class="booking-reassure booking-reassure-sm">&#10003; {{ labels["booking.no_card_required"] | default(value="No credit card required") }}</p>
@@ -241,6 +249,62 @@
         if (childrenEl) childrenEl.addEventListener('change', requote);
     }
     document.addEventListener('DOMContentLoaded', init);
+{% if turnstile_site_key and not human_verified %}
+    (function () {
+        var slot = document.createElement('div');
+        slot.id = 'direct-turnstile-slot';
+        slot.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;';
+        slot.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(slot);
+        var directLabel = {{ labels["booking.direct_discount"] | default(value="Direct") | json_encode | safe }};
+        var siteKey = {{ turnstile_site_key | json_encode | safe }};
+        window.__dxBookTurnstileReady = function () {
+            if (!window.turnstile) return;
+            try {
+                window.turnstile.render('#direct-turnstile-slot', {
+                    sitekey: siteKey,
+                    callback: function (token) {
+                        fetch('/.direct-verify', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'same-origin',
+                            body: JSON.stringify({ token: token })
+                        })
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) {
+                            if (!res || !res.verified) return;
+                            var sep = window.location.search ? '&' : '?';
+                            return fetch(window.location.pathname + window.location.search + sep + 'format=json', {
+                                credentials: 'same-origin',
+                                headers: { 'Accept': 'application/json' }
+                            }).then(function (r) { return r.json(); });
+                        })
+                        .then(function (data) {
+                            if (!data || !data.quote || !data.quote.original_price || !data.quote.discount_pct) return;
+                            var box = document.getElementById('bk-price-display');
+                            if (!box) return;
+                            var q = data.quote;
+                            var curr = q.currency_code ? ' ' + q.currency_code : '';
+                            var pct = Math.round(q.discount_pct * 100) / 100;
+                            box.innerHTML =
+                                '<div class="booking-price-card-orig-row">' +
+                                    '<span class="booking-price-card-orig">' + q.original_price + curr + '</span>' +
+                                    '<span class="booking-discount-badge">-' + pct + '% ' + directLabel + '</span>' +
+                                '</div>' +
+                                '<div class="booking-price-card-amount">' + q.total_price + curr + '</div>';
+                        })
+                        .catch(function () {});
+                    }
+                });
+            } catch (e) {}
+        };
+        var s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__dxBookTurnstileReady';
+        s.async = true;
+        s.defer = true;
+        document.head.appendChild(s);
+    })();
+{% endif %}
 })();
 </script>
 {% endif %}

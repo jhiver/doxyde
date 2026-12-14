@@ -125,6 +125,10 @@ pub fn create_router(state: AppState) -> Router {
             post(handlers::booking::stay_quotes_handler),
         )
         .route(
+            "/.direct-verify",
+            post(crate::direct_human::direct_verify_handler),
+        )
+        .route(
             "/.book",
             get(handlers::booking::book_quote_handler).post(handlers::booking::book_create_handler),
         )

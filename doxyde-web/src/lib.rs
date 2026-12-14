@@ -30,6 +30,7 @@ pub mod db;
 pub mod db_middleware;
 pub mod db_router;
 pub mod debug_middleware;
+pub mod direct_human;
 pub mod domain_utils;
 pub mod draft;
 pub mod error;

@@ -24,17 +24,27 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 
+/// Maximum allowed direct booking discount percentage.
+pub const MAX_DIRECT_DISCOUNT_PCT: i64 = 7;
+
 /// Singleton booking-service connection for a site.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct BookingConfig {
     pub service_url: String,
     pub service_secret: String,
+    #[serde(default)]
+    pub direct_discount_pct: i64,
 }
 
 impl BookingConfig {
     /// True once an admin has configured a service endpoint.
     pub fn is_configured(&self) -> bool {
         !self.service_url.trim().is_empty()
+    }
+
+    /// Clamped direct booking discount percentage (`0..=7`).
+    pub fn effective_discount_pct(&self) -> i64 {
+        self.direct_discount_pct.clamp(0, MAX_DIRECT_DISCOUNT_PCT)
     }
 }
 
@@ -60,35 +70,46 @@ impl BookingRepository {
 
     /// Read the singleton config row (seeded empty by the migration).
     pub async fn get_config(&self) -> Result<BookingConfig> {
-        let row = sqlx::query_as::<_, (String, String)>(
-            "SELECT service_url, service_secret FROM booking_config WHERE id = 1",
+        let row = sqlx::query_as::<_, (String, String, i64)>(
+            "SELECT service_url, service_secret, direct_discount_pct FROM booking_config WHERE id = 1",
         )
         .fetch_optional(&self.pool)
         .await
         .context("Failed to fetch booking config")?;
 
         Ok(row
-            .map(|(service_url, service_secret)| BookingConfig {
-                service_url,
-                service_secret,
-            })
+            .map(
+                |(service_url, service_secret, direct_discount_pct)| BookingConfig {
+                    service_url,
+                    service_secret,
+                    direct_discount_pct: direct_discount_pct.clamp(0, MAX_DIRECT_DISCOUNT_PCT),
+                },
+            )
             .unwrap_or_default())
     }
 
     /// Upsert the singleton config row.
-    pub async fn set_config(&self, service_url: &str, service_secret: &str) -> Result<()> {
+    pub async fn set_config(
+        &self,
+        service_url: &str,
+        service_secret: &str,
+        direct_discount_pct: i64,
+    ) -> Result<()> {
+        let clamped_pct = direct_discount_pct.clamp(0, MAX_DIRECT_DISCOUNT_PCT);
         sqlx::query(
             r#"
-            INSERT INTO booking_config (id, service_url, service_secret, updated_at)
-            VALUES (1, ?, ?, datetime('now'))
+            INSERT INTO booking_config (id, service_url, service_secret, direct_discount_pct, updated_at)
+            VALUES (1, ?, ?, ?, datetime('now'))
             ON CONFLICT(id) DO UPDATE SET
                 service_url = excluded.service_url,
                 service_secret = excluded.service_secret,
+                direct_discount_pct = excluded.direct_discount_pct,
                 updated_at = datetime('now')
             "#,
         )
         .bind(service_url)
         .bind(service_secret)
+        .bind(clamped_pct)
         .execute(&self.pool)
         .await
         .context("Failed to save booking config")?;

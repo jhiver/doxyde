@@ -50,6 +50,7 @@ pub const UI_LABELS: &[(&str, &str)] = &[
     ("booking.special_requests", "Special requests"),
     ("booking.confirm_booking", "Confirm booking"),
     ("booking.total_price", "Total price"),
+    ("booking.direct_discount", "Direct"),
     ("booking.unavailable", "These dates are no longer available."),
     ("booking.search_again", "Search again"),
     ("booking.invalid_dates", "Please pick a check-out date after your check-in date."),

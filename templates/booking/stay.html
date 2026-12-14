@@ -143,6 +143,7 @@ function bkCard(e, url) {
 </script>
 
 {% if searched and ((primary_results and primary_results | length > 0) or (secondary_results and secondary_results | length > 0)) %}
+{% if turnstile_site_key and not human_verified %}<div id="direct-turnstile-slot" style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true"></div>{% endif %}
 <script>
 (function() {
     var staysToPrice = [
@@ -176,36 +177,99 @@ function bkCard(e, url) {
 
     if (!staysToPrice || staysToPrice.length === 0) return;
 
-    fetch('/.stay-quotes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            adults: {{ q_adults | default(value=2) }},
-            children: {{ q_children | default(value=0) }},
-            infants: {{ q_infants | default(value=0) }},
-            stays: staysToPrice
+    var directLabel = {{ labels["booking.direct_discount"] | default(value="Direct") | json_encode | safe }};
+    var turnstileKey = {% if turnstile_site_key and not human_verified %}{{ turnstile_site_key | json_encode | safe }}{% else %}null{% endif %};
+
+    function loadQuotes() {
+        fetch('/.stay-quotes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                adults: {{ q_adults | default(value=2) }},
+                children: {{ q_children | default(value=0) }},
+                infants: {{ q_infants | default(value=0) }},
+                stays: staysToPrice
+            })
         })
-    })
-    .then(function(res) { return res.json(); })
-    .then(function(data) {
-        if (!data || !data.quotes) return;
-        for (var stayId in data.quotes) {
-            var q = data.quotes[stayId];
-            var els = document.querySelectorAll('.booking-card-price[data-stay-id="' + stayId + '"]');
-            for (var i = 0; i < els.length; i++) {
-                var el = els[i];
-                if (q.total_price !== null && q.total_price !== undefined) {
-                    var curr = q.currency_code ? ' ' + q.currency_code : '';
-                    el.innerHTML = '<span class="booking-card-amount">' + q.total_price + curr + '</span>';
-                } else {
-                    el.innerHTML = '';
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (!data || !data.quotes) return;
+            for (var stayId in data.quotes) {
+                var q = data.quotes[stayId];
+                var els = document.querySelectorAll('.booking-card-price[data-stay-id="' + stayId + '"]');
+                for (var i = 0; i < els.length; i++) {
+                    var el = els[i];
+                    if (q.total_price !== null && q.total_price !== undefined) {
+                        var curr = q.currency_code ? ' ' + q.currency_code : '';
+                        if (q.original_price && q.discount_pct) {
+                            var pct = Math.round(q.discount_pct * 100) / 100;
+                            el.innerHTML =
+                                '<span class="booking-card-amount-orig">' + q.original_price + curr + '</span>' +
+                                '<span class="booking-card-amount">' + q.total_price + curr + '</span>' +
+                                '<span class="booking-discount-badge">-' + pct + '% ' + directLabel + '</span>';
+                        } else {
+                            el.innerHTML = '<span class="booking-card-amount">' + q.total_price + curr + '</span>';
+                        }
+                    } else {
+                        el.innerHTML = '';
+                    }
                 }
             }
+        })
+        .catch(function(err) {
+            console.warn('Async price loading failed:', err);
+        });
+    }
+
+    if (!turnstileKey) {
+        loadQuotes();
+        return;
+    }
+
+    var quotesStarted = false;
+    function startQuotesOnce() {
+        if (quotesStarted) return;
+        quotesStarted = true;
+        loadQuotes();
+    }
+    var fallbackTimer = setTimeout(startQuotesOnce, 2500);
+
+    window.__dxOnTurnstileReady = function() {
+        if (!window.turnstile) { startQuotesOnce(); return; }
+        try {
+            window.turnstile.render('#direct-turnstile-slot', {
+                sitekey: turnstileKey,
+                callback: function(token) {
+                    fetch('/.direct-verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ token: token })
+                    })
+                    .catch(function() {})
+                    .finally(function() {
+                        clearTimeout(fallbackTimer);
+                        startQuotesOnce();
+                    });
+                },
+                'error-callback': function() {
+                    clearTimeout(fallbackTimer);
+                    startQuotesOnce();
+                }
+            });
+        } catch (e) {
+            clearTimeout(fallbackTimer);
+            startQuotesOnce();
         }
-    })
-    .catch(function(err) {
-        console.warn('Async price loading failed:', err);
-    });
+    };
+
+    var script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__dxOnTurnstileReady';
+    script.async = true;
+    script.defer = true;
+    script.onerror = function() { clearTimeout(fallbackTimer); startQuotesOnce(); };
+    document.head.appendChild(script);
 })();
 </script>
 {% endif %}

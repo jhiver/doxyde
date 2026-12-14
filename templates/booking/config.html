@@ -21,6 +21,11 @@
                 <label for="service_secret">Service secret</label>
                 <input type="text" id="service_secret" name="service_secret" value="{{ service_secret | default(value='') }}" placeholder="X-Sejours-Secret value">
             </div>
+            <div class="booking-field">
+                <label for="direct_discount_pct">Direct booking discount (%)</label>
+                <input type="number" id="direct_discount_pct" name="direct_discount_pct" min="0" max="7" step="1" value="{{ direct_discount_pct | default(value=0) }}">
+                <p class="booking-config-hint">0–7%. Applied only to verified human visitors (bots and crawlers always see the full price).</p>
+            </div>
         </fieldset>
 
         {% if service_error %}
